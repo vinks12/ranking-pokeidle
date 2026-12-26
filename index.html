@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ranking PokeIdle — EXP do dia e da semana</title>
+<meta name="description" content="Ranking de XP do PokeIdle: quem mais ganhou XP hoje, na semana e agora.">
+<style>
+  :root { --bg:#14161c; --card:#1d2029; --linha:#2a2e3a; --txt:#e8e9ee; --sub:#9aa0b0; --acento:#f2b33d; --verde:#5fd38d; --verm:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width: 1060px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin:0 0 4px; font-size:24px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .barra { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0 12px; }
+  .abas { display:flex; flex-wrap:wrap; gap:6px; }
+  .abas button { background:var(--card); color:var(--txt); border:1px solid var(--linha); padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  .abas button.on { background:var(--acento); color:#1a1a1a; border-color:var(--acento); font-weight:600; }
+  .abas.sub button { padding:5px 12px; font-size:13px; }
+  input[type=search] { margin-left:auto; background:var(--card); color:var(--txt); border:1px solid var(--linha); border-radius:8px; padding:8px 12px; font:inherit; min-width:200px; }
+  .periodo { color:var(--sub); font-size:13px; margin-bottom:8px; }
+  .tabela { overflow-x:auto; border-radius:10px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); min-width:720px; }
+  th, td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--linha); }
+  th { color:var(--sub); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; user-select:none; white-space:nowrap; position:sticky; top:0; background:var(--card); }
+  th.ord { cursor:pointer; } th.ord:hover { color:var(--txt); }
+  th .seta { color:var(--acento); margin-left:3px; }
+  td.num, th.num { text-align:right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom:0; }
+  tbody tr:hover { background:#232734; }
+  .pos { width:48px; color:var(--sub); }
+  .top1 .pos { color:#ffd35c; font-weight:700; } .top2 .pos { color:#cfd6e4; font-weight:700; } .top3 .pos { color:#e0a26b; font-weight:700; }
+  .ganho { color:var(--verde); font-weight:600; }
+  .marca { color:var(--sub); font-size:11px; margin-left:6px; }
+  .sobe { color:var(--verde); font-weight:600; white-space:nowrap; }
+  .cai { color:var(--verm); font-weight:600; white-space:nowrap; }
+  .igual, .novo { color:var(--sub); white-space:nowrap; }
+  .hidden { display:none !important; }
+  .resumo { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .resumo div { background:var(--card); border:1px solid var(--linha); border-radius:8px; padding:8px 14px; font-size:13px; color:var(--sub); }
+  .resumo b { font-size:18px; display:block; color:var(--txt); }
+  .bike { display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; border:1px solid currentColor; }
+  .bike.comum { color:#b9bfcc; } .bike.incomum { color:#5fd38d; } .bike.rara { color:#5aa9ff; }
+  .bike.mitica { color:#c68cff; } .bike.lendaria { color:#ffb340; background:rgba(255,179,64,.12); }
+  .bike small { font-weight:400; opacity:.8; margin-left:3px; }
+  .pk { white-space:nowrap; } .pk small { color:var(--sub); margin-left:2px; }
+  .nick { cursor:pointer; border-bottom:1px dotted transparent; } .nick:hover { border-bottom-color:var(--sub); }
+  .on-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; vertical-align:middle; background:#4a4f5e; }
+  .on-dot.ativo { background:var(--verde); box-shadow:0 0 6px var(--verde); }
+  .vazio { padding:28px; text-align:center; color:var(--sub); }
+  footer { margin-top:18px; color:var(--sub); font-size:12px; line-height:1.6; }
+  /* painel do treinador */
+  #fundo { position:fixed; inset:0; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:16px; z-index:10; }
+  #painel { background:var(--card); border:1px solid var(--linha); border-radius:12px; width:100%; max-width:560px; max-height:90vh; overflow:auto; padding:18px 20px; }
+  #painel h2 { margin:0 0 2px; font-size:20px; }
+  #painel .fechar { float:right; background:none; border:0; color:var(--sub); font-size:22px; cursor:pointer; line-height:1; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px; margin:14px 0; }
+  .cards div { background:var(--bg); border:1px solid var(--linha); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--sub); }
+  .cards b { display:block; font-size:16px; color:var(--txt); }
+  .grafico { margin-top:6px; }
+  .grafico svg { width:100%; height:auto; display:block; }
+  .alvo { background:var(--bg); border:1px solid var(--linha); border-radius:8px; padding:10px 12px; font-size:13px; margin-top:10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ranking PokeIdle</h1>
+  <div class="sub" id="status">carregando…</div>
+
+  <div class="barra">
+    <div class="abas" role="tablist">
+      <button data-aba="agora">Agora</button>
+      <button data-aba="hoje" class="on">Hoje</button>
+      <button data-aba="semana">Semana</button>
+      <button data-aba="total">Total</button>
+      <button data-aba="posicoes">Posições ▲▼</button>
+    </div>
+    <div class="abas sub hidden" id="per-pos">
+      <button data-per="hoje" class="on">no dia</button>
+      <button data-per="semana">na semana</button>
+    </div>
+    <input type="search" id="busca" placeholder="buscar treinador…">
+  </div>
+  <div class="periodo" id="periodo"></div>
+  <div class="resumo hidden" id="resumo"></div>
+
+  <div class="tabela">
+    <table>
+      <thead><tr id="cab"></tr></thead>
+      <tbody id="corpo"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Dados do ranking oficial (aba Nível), coletados a cada ~15 min. O servidor só informa o XP
+    <b>total</b>; o ganho de “Hoje” e “Semana” é a diferença entre o XP atual e o XP no início do período
+    (dia começa 00:00 e semana começa segunda 00:00, horário de Brasília). “Agora” = XP ganho na última hora.<br>
+    <span class="on-dot ativo"></span>= ganhou XP nos últimos 35 min (caçando agora). Clique no nome para ver o histórico do treinador.<br>
+    <span class="marca">≥</span> = o jogador entrou no top depois do início do período, então o ganho real pode ser maior.
+    <span class="marca">fora</span> = não apareceu na última coleta (saiu do top).<br>
+    <span class="sobe">▲ 3</span> = subiu 3 posições, <span class="cai">▼ 2</span> = caiu 2.
+    Nas abas <b>Hoje</b> e <b>Semana</b>: posição na lista de XP ganho comparada com a coleta de ~1 h atrás.
+    Na aba <b>Posições</b> e em “Pos. hoje”: posição no ranking oficial comparada com o início do dia/semana.<br>
+    <b>Bike:</b> a melhor bike do treinador no registro público de bikes do jogo; ×2 = tem mais de uma (passe o mouse para ver).<br>
+    <b>Melhor pokémon:</b> o de maior nível entre os que o treinador deixa visíveis no perfil público (vitrine e time PvP).
+    Clique no cabeçalho de uma coluna para ordenar.
+  </footer>
+</main>
+
+<div id="fundo" class="hidden"><div id="painel" role="dialog" aria-modal="true"></div></div>
+
+<script src="dados.js" onerror="void 0"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const fmt = (n) => Math.round(n).toLocaleString('pt-BR');
+  const curto = (n) => { const a = Math.abs(n); return a >= 1e12 ? (n / 1e12).toFixed(2).replace('.', ',') + ' tri' : a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' bi' : a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi' : a >= 1e4 ? Math.round(n / 1e3) + ' mil' : fmt(n); };
+  const BRT = -3 * 3600e3; // Brasil sem horário de verão
+  const BURACO = 3 * 3600e3; // intervalo sem pontos acima disso = jogador não foi coletado (pontos antigos ficam 1 por hora)
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dt = (ms) => new Date(ms).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+  const dur = (h) => h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} dias`;
+  const ONLINE = !window.RANKING_DADOS;   // sem dados.js local: versão do site, lê dados.json
+
+  const [salva, perSalvo] = location.hash.slice(1).split('-');
+  let aba = ['agora', 'hoje', 'semana', 'total', 'posicoes'].includes(salva) ? salva : null;
+  let perPos = perSalvo === 'semana' ? 'semana' : 'hoje';
+  let ordem = null;            // { col, desc }
+  let S = null;                // estado calculado
+
+  function calcular(D, B, P) {
+    const agora = Date.now();
+    const local = new Date(agora + BRT);
+    const inicioDia = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - BRT;
+    const dow = (local.getUTCDay() + 6) % 7; // 0 = segunda
+    const inicioSemana = inicioDia - dow * 86400e3;
+    const ultimaColeta = D.atualizadoEm;
+    const primeiraColeta = D.coletas.length ? D.coletas[0] : ultimaColeta;
+    const umaHora = ultimaColeta - 60 * 60e3;
+
+    const jogadores = Object.values(D.jogadores).filter((j) => j && j.pts && j.pts.length).map((j) => {
+      const pts = j.pts; // [ts, xp, level] só quando o XP muda
+      const ult = pts[pts.length - 1];
+      const antesDe = (t) => { let b = null; for (const p of pts) { if (p[0] <= t) b = p; else break; } return b; };
+      // base de um período: último ponto antes do início. Se o próximo ponto veio depois de um buraco
+      // (jogador fora do top 100 / sem coleta), o XP desse buraco não é do período: começa no ponto seguinte.
+      const base = (inicio) => {
+        const b = antesDe(inicio);
+        if (!b) { const f = pts.find((p) => p[0] >= inicio) || pts[0]; return { xp: f[1], parcial: true }; }
+        const prox = pts.find((p) => p[0] > b[0]);
+        if (prox && prox[0] > inicio && prox[0] - b[0] > BURACO) return { xp: prox[1], parcial: true };
+        return { xp: b[1], parcial: false };
+      };
+      const xpEm = (t) => { const b = antesDe(t); return b ? b[1] : null; };
+      const baseEm = base;
+      const bd = base(inicioDia), bs = base(inicioSemana), bh = base(umaHora);
+      const lv = ult[2] ?? pts.reduce((a, p) => p[2] ?? a, null);
+      return {
+        nick: j.nick, nome: j.nome, xp: ult[1], levelN: lv, level: lv == null ? null : fmt(lv), pts,
+        pos: j.pos, fora: j.visto < ultimaColeta, xpEm, baseEm, base_hoje: bd.xp, base_semana: bs.xp,
+        hoje: ult[1] - bd.xp, hojeParcial: bd.parcial,
+        semana: ult[1] - bs.xp, semanaParcial: bs.parcial,
+        agora: ult[1] - bh.xp, agoraParcial: bh.parcial,
+        ativo: !(j.visto < ultimaColeta) && ult[0] >= ultimaColeta - 35 * 60e3 && pts.length > 1,
+        ultimoGanho: pts.length > 1 ? ult[0] : null,
+      };
+    });
+
+    [...jogadores].filter((j) => !j.fora).sort((a, b) => b.xp - a.xp).forEach((j, i) => { j.posAgora = i + 1; });
+    const refPeriodo = { hoje: Math.max(inicioDia, primeiraColeta), semana: Math.max(inicioSemana, primeiraColeta) };
+    for (const per of ['hoje', 'semana']) {
+      const t = refPeriodo[per];
+      jogadores.map((j) => ({ j, x: j.xpEm(t) })).filter((o) => o.x != null)
+        .sort((a, b) => b.x - a.x).forEach((o, i) => { o.j['posAntes_' + per] = i + 1; });
+      for (const j of jogadores) {
+        const antes = j['posAntes_' + per];
+        j['mov_' + per] = j.fora ? (antes ? 'saiu' : null) : antes == null ? 'novo' : antes - j.posAgora;
+      }
+    }
+
+    // movimento na lista de XP ganho: posição agora x coleta de ~1 h atrás
+    const refGanho = {};
+    for (const per of ['hoje', 'semana']) {
+      const ini = per === 'hoje' ? inicioDia : inicioSemana;
+      const doPeriodo = D.coletas.filter((c) => c >= ini && c < ultimaColeta);
+      const lista = (t) => jogadores.map((j) => { const x = j.xpEm(t); return { j, g: x == null ? 0 : x - j['base_' + per] }; })
+        .filter((o) => o.g > 0).sort((a, b) => b.g - a.g);
+      const candidatos = [...doPeriodo.filter((c) => c <= umaHora).reverse(), ...doPeriodo.filter((c) => c > umaHora)];
+      refGanho[per] = null;
+      for (const t of candidatos) {
+        const l = lista(t);
+        if (!l.length) continue;
+        refGanho[per] = t;
+        l.forEach((o, i) => { o.j['posGanhoAntes_' + per] = i + 1; });
+        break;
+      }
+    }
+    return { D, B, P, agora, inicioDia, inicioSemana, ultimaColeta, primeiraColeta, refPeriodo, refGanho, jogadores };
+  }
+
+  const NOME_RAR = { lendaria: 'Lendária', mitica: 'Mítica', rara: 'Rara', incomum: 'Incomum', comum: 'Comum' };
+  const ORDEM_RAR = ['lendaria', 'mitica', 'rara', 'incomum', 'comum'];
+  const rankBike = (j) => { const d = S.B?.donos?.[String(j.nick).toLowerCase()]; return d ? 10 - ORDEM_RAR.indexOf(d.melhor) + Math.min(d.qtd, 99) / 100 : 0; };
+  const pkDe = (j) => S.P?.porNick?.[String(j.nick).toLowerCase()] || null;
+
+  const g = (j, k) => `${j[k] > 0 ? '+' + fmt(j[k]) : '0'}${j[k + 'Parcial'] && j[k] > 0 ? '<span class="marca">≥</span>' : ''}`;
+  const mov = (m) => {
+    if (m === 'novo') return '<span class="novo" title="entrou no top no período">novo</span>';
+    if (m === 'saiu') return '<span class="cai" title="saiu do top">saiu</span>';
+    if (m == null) return '<span class="igual">–</span>';
+    const p = (n) => `${n} ${n === 1 ? 'posição' : 'posições'}`;
+    if (m > 0) return `<span class="sobe" title="subiu ${p(m)}">▲ ${m}</span>`;
+    if (m < 0) return `<span class="cai" title="caiu ${p(-m)}">▼ ${-m}</span>`;
+    return '<span class="igual" title="mesma posição">=</span>';
+  };
+  const bike = (j) => {
+    const B = S.B;
+    if (!B) return '<span class="igual" title="bikes ainda não varridas">…</span>';
+    const d = B.donos?.[String(j.nick).toLowerCase()];
+    if (!d) {
+      const ate = B.varridasAte ? NOME_RAR[B.varridasAte] : null;
+      return B.completo ? '<span class="igual" title="não tem bike no registro">sem bike</span>'
+        : `<span class="igual" title="${ate ? `não tem bike de ${ate} para cima` : 'registro ainda não varrido'}">–</span>`;
+    }
+    const detalhe = ORDEM_RAR.filter((r) => d.por?.[r]).map((r) => `${d.por[r]} ${NOME_RAR[r]}`).join(', ');
+    const rar = ORDEM_RAR.includes(d.melhor) ? d.melhor : 'comum';
+    return `<span class="bike ${rar}" title="${esc(`${d.qtd} bike(s): ${detalhe}`)}">${NOME_RAR[rar]}${d.qtd > 1 ? `<small>×${fmt(d.qtd)}</small>` : ''}</span>`;
+  };
+  const pokemon = (j) => {
+    if (!S.P) return '<span class="igual" title="perfis ainda não lidos">…</span>';
+    const p = pkDe(j);
+    if (!p) return '<span class="igual" title="perfil ainda não lido">…</span>';
+    if (p.nenhum) return '<span class="igual" title="sem pokémon na vitrine nem no time PvP">–</span>';
+    const dica = `Nv ${fmt(p.level)}${p.poder != null ? ` · poder ${fmt(p.poder)}` : ''}${p.tipos?.length ? ` · ${p.tipos.join('/')}` : ''}`
+      + ` · visto na ${p.fonte === 'pvp' ? 'equipe PvP' : 'vitrine'}`;
+    return `<span class="pk" title="${esc(dica)}">${p.shiny ? '✨' : ''}${esc(p.nome ?? '?')} <small>Nv ${fmt(p.level)}</small></span>`;
+  };
+  const nomeHtml = (j) => `<span class="on-dot${j.ativo ? ' ativo' : ''}" title="${j.ativo ? 'ganhou XP nos últimos 35 min' : j.ultimoGanho ? 'último ganho de XP: ' + dt(j.ultimoGanho) : 'sem ganho registrado'}"></span>`
+    + `<span class="nick" data-nick="${esc(j.nick)}">${esc(j.nick)}</span>${j.fora ? '<span class="marca">fora</span>' : ''}`;
+  const pesoMov = (m) => (typeof m === 'number' ? m : m === 'novo' ? -0.5 : m === 'saiu' ? -1e9 : -1e9 - 1);
+  const movGanho = (j, per) => {
+    if (S.refGanho[per] == null) return '<span class="igual">–</span>';
+    const antes = j['posGanhoAntes_' + per];
+    if (antes == null) return '<span class="novo" title="não estava nesta lista na coleta de comparação">novo</span>';
+    return mov(antes - j.lugar);
+  };
+  const lugar = (p) => (p == null ? '–' : '#' + p);
+
+  // colunas: [título, classe, html(j), valor para ordenar (ou null = não ordena)]
+  const C = {
+    pos: ['#', 'pos', (j) => j.lugar, null],
+    movG: ['▲▼', '', (j) => movGanho(j, aba), null],
+    nome: ['Treinador', '', nomeHtml, (j) => j.nick.toLowerCase()],
+    bike: ['Bike', '', bike, rankBike],
+    pk: ['Melhor pokémon', '', pokemon, (j) => pkDe(j)?.level ?? -1],
+    nivel: ['Nível', 'num', (j) => j.level ?? '–', (j) => j.levelN ?? -1],
+    xp: ['XP total', 'num', (j) => fmt(j.xp), (j) => j.xp],
+    hoje: ['Hoje', 'num', (j) => g(j, 'hoje'), (j) => j.hoje],
+    semana: ['Semana', 'num', (j) => g(j, 'semana'), (j) => j.semana],
+    agoraG: ['XP última hora', 'num ganho', (j) => g(j, 'agora'), (j) => j.agora],
+    hojeG: ['XP hoje', 'num ganho', (j) => g(j, 'hoje'), (j) => j.hoje],
+    semanaG: ['XP na semana', 'num ganho', (j) => g(j, 'semana'), (j) => j.semana],
+    posHoje: ['Pos. hoje', 'num', (j) => mov(j.mov_hoje), (j) => pesoMov(j.mov_hoje)],
+    antes: ['Antes', 'num', (j) => lugar(j['posAntes_' + perPos]), (j) => -(j['posAntes_' + perPos] ?? 1e9)],
+    agoraP: ['Agora', 'num', (j) => lugar(j.posAgora), (j) => -(j.posAgora ?? 1e9)],
+    var: ['Variação', 'num', (j) => mov(j['mov_' + perPos]), (j) => pesoMov(j['mov_' + perPos])],
+    ganhoP: [() => (perPos === 'hoje' ? 'XP hoje' : 'XP na semana'), 'num', (j) => g(j, perPos), (j) => j[perPos]],
+  };
+  const COLS = {
+    agora: ['pos', 'nome', 'bike', 'pk', 'nivel', 'agoraG', 'hoje', 'xp'],
+    hoje: ['pos', 'movG', 'nome', 'bike', 'pk', 'nivel', 'hojeG', 'xp'],
+    semana: ['pos', 'movG', 'nome', 'bike', 'pk', 'nivel', 'semanaG', 'xp'],
+    total: ['pos', 'nome', 'bike', 'pk', 'nivel', 'xp', 'hoje', 'semana', 'posHoje'],
+    posicoes: ['pos', 'nome', 'bike', 'pk', 'antes', 'agoraP', 'var', 'ganhoP'],
+  };
+
+  function render() {
+    if (!S) return;
+    history.replaceState(null, '', '#' + aba + (aba === 'posicoes' ? '-' + perPos : ''));
+    document.querySelectorAll('.abas button[data-aba]').forEach((b) => b.classList.toggle('on', b.dataset.aba === aba));
+    document.querySelectorAll('#per-pos button').forEach((b) => b.classList.toggle('on', b.dataset.per === perPos));
+    $('#per-pos').classList.toggle('hidden', aba !== 'posicoes');
+    const busca = $('#busca').value.trim().toLowerCase();
+
+    let lista = [...S.jogadores];
+    if (aba === 'total') lista.sort((a, b) => b.xp - a.xp);
+    else if (aba === 'posicoes') lista = lista.filter((j) => j['mov_' + perPos] != null)
+      .sort((a, b) => pesoMov(b['mov_' + perPos]) - pesoMov(a['mov_' + perPos]) || (a.posAgora ?? 999) - (b.posAgora ?? 999));
+    else lista = lista.filter((j) => j[aba] > 0).sort((a, b) => b[aba] - a[aba]);
+    lista = lista.map((j, i) => ({ ...j, lugar: i + 1 }));
+    const cols = COLS[aba];
+    if (ordem && cols.includes(ordem.col) && C[ordem.col][3]) {
+      const v = C[ordem.col][3];
+      lista.sort((a, b) => { const x = v(a), y = v(b); const r = x < y ? -1 : x > y ? 1 : 0; return ordem.desc ? -r : r; });
+    }
+    const vis = lista.filter((j) => !busca || j.nick.toLowerCase().includes(busca) || (j.nome ?? '').toLowerCase().includes(busca));
+
+    const per = aba === 'posicoes' ? perPos : aba;
+    const ini = per === 'hoje' ? S.inicioDia : S.inicioSemana;
+    const aviso = aba !== 'agora' && S.primeiraColeta > ini ? ` — atenção: coleta começou ${dt(S.primeiraColeta)}, antes disso não foi registrado.` : '';
+    $('#periodo').textContent = aba === 'total'
+      ? 'XP total atual (igual ao ranking oficial). "Pos. hoje" = posições ganhas/perdidas desde 00:00.'
+      : aba === 'agora'
+        ? `XP ganho na última hora (desde ${dt(S.ultimaColeta - 3600e3)}). ${S.jogadores.filter((j) => j.ativo).length} treinadores caçando agora.`
+        : aba === 'posicoes'
+          ? `Posições ganhas e perdidas no ranking oficial desde ${dt(S.refPeriodo[perPos])} (Brasília)${aviso}`
+          : `Ganho de XP desde ${dt(ini)} (Brasília)${aviso}` + (S.refGanho[per] != null
+            ? ` ▲▼ = posições ganhas/perdidas nesta lista desde a coleta de ${dt(S.refGanho[per])}.`
+            : ' ▲▼ aparece a partir da 2ª coleta do período.');
+
+    const resumo = $('#resumo');
+    resumo.classList.toggle('hidden', aba === 'total');
+    if (aba === 'posicoes') {
+      const nums = S.jogadores.map((j) => j['mov_' + perPos]).filter((m) => typeof m === 'number');
+      const sub = nums.filter((m) => m > 0), cai = nums.filter((m) => m < 0);
+      const novos = S.jogadores.filter((j) => j['mov_' + perPos] === 'novo').length;
+      const saiu = S.jogadores.filter((j) => j['mov_' + perPos] === 'saiu').length;
+      const soma = (a) => { const n = a.reduce((s, m) => s + Math.abs(m), 0); return `${n} ${n === 1 ? 'posição' : 'posições'}`; };
+      resumo.innerHTML = `<div><b class="sobe">${sub.length}</b>subiram (${soma(sub)} no total)</div>
+        <div><b class="cai">${cai.length}</b>caíram (${soma(cai)} no total)</div>
+        <div><b>${nums.length - sub.length - cai.length}</b>na mesma posição</div>
+        <div><b>${novos} / ${saiu}</b>entraram / saíram do top</div>`;
+    } else if (aba !== 'total') {
+      const k = aba;
+      const ganhos = S.jogadores.filter((j) => j[k] > 0);
+      const soma = ganhos.reduce((s, j) => s + j[k], 0);
+      const top = [...ganhos].sort((a, b) => b[k] - a[k])[0];
+      const horas = Math.max(0.25, ((aba === 'agora' ? 3600e3 : S.ultimaColeta - Math.max(ini, S.primeiraColeta))) / 3600e3);
+      resumo.innerHTML = `<div><b>${ganhos.length}</b>treinadores ganharam XP</div>
+        <div><b>${curto(soma)}</b>XP somado</div>
+        <div><b>${top ? esc(top.nick) : '–'}</b>quem mais ganhou${top ? ` (${curto(top[k])})` : ''}</div>
+        <div><b>${S.jogadores.filter((j) => j.ativo).length}</b>caçando agora</div>
+        <div><b>${top ? curto(top[k] / horas) + '/h' : '–'}</b>ritmo do 1º</div>`;
+    }
+
+    $('#cab').innerHTML = cols.map((c) => {
+      const [t, cls, , v] = C[c];
+      const titulo = typeof t === 'function' ? t() : t;
+      const seta = ordem?.col === c ? `<span class="seta">${ordem.desc ? '▼' : '▲'}</span>` : '';
+      return `<th class="${cls.replace('ganho', '')}${v ? ' ord' : ''}" data-col="${c}">${titulo}${seta}</th>`;
+    }).join('');
+
+    $('#corpo').innerHTML = vis.length ? vis.map((j) => {
+      const cls = aba !== 'posicoes' && j.lugar <= 3 ? `top${j.lugar}` : '';
+      return `<tr class="${cls}">${cols.map((c) => `<td class="${C[c][1]}">${C[c][2](j)}</td>`).join('')}</tr>`;
+    }).join('') : `<tr><td colspan="${cols.length}" class="vazio">${
+      busca ? 'Nenhum treinador com esse nome nesta lista.'
+      : S.D.coletas.length < 2 ? `Só há 1 coleta até agora (${dt(S.ultimaColeta)}). Veja a aba Total.`
+      : aba === 'agora' ? 'Ninguém ganhou XP na última hora.' : 'Ninguém ganhou XP neste período ainda.'}</td></tr>`;
+  }
+
+  // ---- painel do treinador ----
+  function painel(nick) {
+    const j = S.jogadores.find((x) => x.nick === nick);
+    if (!j) return;
+    const dias = [];
+    for (let i = 6; i >= 0; i--) {
+      const a = S.inicioDia - i * 86400e3, b = Math.min(a + 86400e3, S.ultimaColeta);
+      const ba = j.pts[0][0] < b ? j.baseEm(a) : null, xa = ba ? ba.xp : null, xb = j.xpEm(b);
+      const rot = new Date(a - BRT).toLocaleDateString('pt-BR', { timeZone: 'UTC', weekday: 'short', day: '2-digit' });
+      dias.push({ rot, v: xa != null && xb != null ? Math.max(0, xb - xa) : null, parcial: !ba || ba.parcial });
+    }
+    const max = Math.max(1, ...dias.map((d) => d.v || 0));
+    const W = 520, H = 170, bw = W / 7;
+    const barras = dias.map((d, i) => {
+      const h = d.v ? Math.max(2, (d.v / max) * (H - 50)) : 0;
+      const x = i * bw + bw * 0.18, w = bw * 0.64, y = H - 22 - h;
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${i === 6 ? '#f2b33d' : '#5aa9ff'}"><title>${esc(d.rot)}: ${d.v == null ? 'sem dados' : '+' + fmt(d.v)}</title></rect>`
+        + `<text x="${x + w / 2}" y="${y - 5}" text-anchor="middle" font-size="11" fill="#e8e9ee">${d.v == null ? '' : curto(d.v)}</text>`
+        + `<text x="${x + w / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#9aa0b0">${esc(d.rot)}</text>`;
+    }).join('');
+    const horasHoje = Math.max(0.25, (S.ultimaColeta - Math.max(S.inicioDia, S.primeiraColeta)) / 3600e3);
+    const horasSem = Math.max(0.25, (S.ultimaColeta - Math.max(S.inicioSemana, S.primeiraColeta)) / 3600e3);
+    const ritmo = j.semana / horasSem;   // XP/h médio da semana
+    // quem está logo acima no ranking oficial e quando alcança no ritmo atual
+    const ordenados = S.jogadores.filter((x) => !x.fora).sort((a, b) => b.xp - a.xp);
+    const idx = ordenados.findIndex((x) => x.nick === j.nick);
+    let alvo = '';
+    if (idx > 0) {
+      const acima = ordenados[idx - 1];
+      const falta = acima.xp - j.xp;
+      const ritmoAcima = acima.semana / horasSem;
+      const dif = ritmo - ritmoAcima;
+      alvo = `<div class="alvo">Logo acima: <b>${esc(acima.nick)}</b> (#${idx}), faltam <b>${fmt(falta)}</b> XP. `
+        + (dif > 0 ? `No ritmo desta semana, passa em ~<b>${dur(falta / dif)}</b>.` : 'No ritmo desta semana, ainda não alcança.') + '</div>';
+    } else if (idx === 0) alvo = '<div class="alvo">É o <b>#1</b> do ranking.</div>';
+    const p = pkDe(j);
+    $('#painel').innerHTML = `<button class="fechar" aria-label="fechar">×</button>
+      <h2>${j.ativo ? '<span class="on-dot ativo"></span>' : ''}${esc(j.nick)}</h2>
+      <div class="sub">${j.fora ? 'fora do top na última coleta · ' : `#${j.posAgora} no ranking · `}último ganho de XP: ${j.ultimoGanho ? dt(j.ultimoGanho) : '–'}</div>
+      <div class="cards">
+        <div><b>${j.level ?? '–'}</b>nível</div>
+        <div><b>${curto(j.xp)}</b>XP total</div>
+        <div><b>${curto(j.hoje)}</b>XP hoje (${curto(j.hoje / horasHoje)}/h)</div>
+        <div><b>${curto(j.semana)}</b>XP na semana (${curto(ritmo)}/h)</div>
+        <div><b>${curto(j.agora)}</b>última hora</div>
+        <div>${bike(j)}<br>${p && !p.nenhum ? pokemon(j) : ''}</div>
+      </div>
+      <div class="sub">XP ganho por dia (últimos 7 dias, horário de Brasília)</div>
+      <div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="XP por dia">${barras}</svg></div>
+      ${alvo}`;
+    $('#fundo').classList.remove('hidden');
+  }
+  const fechar = () => $('#fundo').classList.add('hidden');
+  $('#fundo').addEventListener('click', (e) => { if (e.target.id === 'fundo' || e.target.classList.contains('fechar')) fechar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
+  $('#corpo').addEventListener('click', (e) => { const n = e.target.closest('.nick'); if (n) painel(n.dataset.nick); });
+  $('#cab').addEventListener('click', (e) => {
+    const th = e.target.closest('th.ord'); if (!th) return;
+    const c = th.dataset.col;
+    ordem = ordem?.col === c ? (ordem.desc ? { col: c, desc: false } : null) : { col: c, desc: true };
+    render();
+  });
+  document.querySelectorAll('.abas button[data-aba]').forEach((b) => b.addEventListener('click', () => { aba = b.dataset.aba; ordem = null; render(); }));
+  document.querySelectorAll('#per-pos button').forEach((b) => b.addEventListener('click', () => { perPos = b.dataset.per; render(); }));
+  $('#busca').addEventListener('input', render);
+
+  function aplicar(D, B, P) {
+    if (!D || !D.jogadores) { $('#status').textContent = 'Ainda não há dados de ranking.'; return; }
+    S = calcular(D, B, P);
+    if (!aba) aba = S.jogadores.some((j) => j.hoje > 0) ? 'hoje' : 'total';
+    const desat = Date.now() - S.ultimaColeta > 45 * 60e3 ? ' · ⚠ sem coleta nova há ' + dur((Date.now() - S.ultimaColeta) / 3600e3) : '';
+    $('#status').textContent = `Última coleta: ${dt(S.ultimaColeta)} · ${S.D.coletas.length} coletas desde ${dt(S.primeiraColeta)} · ${S.jogadores.length} treinadores${desat}`;
+    render();
+  }
+  async function carregarOnline() {
+    try {
+      const r = await fetch('dados.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      aplicar(d, d.bikes, d.pokemons);
+    } catch (e) { if (!S) $('#status').textContent = 'Não foi possível carregar os dados agora. Tente atualizar a página.'; }
+  }
+  if (ONLINE) { carregarOnline(); setInterval(carregarOnline, 5 * 60e3); }
+  else { aplicar(window.RANKING_DADOS, window.RANKING_BIKES, window.RANKING_POKEMON); setTimeout(() => location.reload(), 5 * 60e3); }
+})();
+</script>
+</body>
+</html>
